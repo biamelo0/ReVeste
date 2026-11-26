@@ -1,0 +1,941 @@
+openapi: 3.0.3
+info:
+  title: 🌿 ReVeste API — Moda Circular & Gestão Sustentável de Doações
+  description: |
+    API RESTful desenvolvida em Java (Spring Boot 3.4) com arquitetura híbrida e tolerante a falhas (Next.js BFF / Prisma ORM) para o projeto de Engenharia de Software e Programação Orientada a Objetos da **FATEC Itapetininga/SP**.
+    
+    A plataforma gerencia o ciclo completo de doações de vestuário têxtil, gamificação ecológica com cálculo automático de pontos sustentáveis por categoria e quantidade de peças, rastreabilidade transparente por códigos `REV-XXXX`, campanhas comunitárias e emissão de métricas socioambientais (ESG).
+  version: 1.0.0
+  contact:
+    name: Beatriz Melo & Equipe ReVeste
+    email: beatriz@fatec.sp.gov.br
+    url: https://github.com/beatrizmelo/reveste
+  license:
+    name: MIT License
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8080
+    description: Servidor Local Back-end Java Spring Boot
+  - url: http://localhost:3000
+    description: Servidor Local Next.js BFF (com fallback resiliente Prisma)
+  - url: https://reveste.vercel.app
+    description: Servidor de Produção em Nuvem (Vercel)
+
+tags:
+  - name: Autenticação
+    description: Operações de registro no banco de dados, login com hash BCrypt e validação de tokens JWT (RFC 7519).
+  - name: Usuários
+    description: Gerenciamento de perfis de usuários (Pessoa Física, PJ e Ponto de Coleta) e saldo de pontuação sustentável.
+  - name: Itens de Doação
+    description: Operações CRUD sobre peças e lotes de roupas sustentáveis com cálculo de gamificação por POO.
+  - name: Campanhas Solidárias
+    description: Gerenciamento de campanhas de arrecadação comunitárias com metas e itens prioritários.
+
+paths:
+  /api/auth/cadastro:
+    post:
+      tags:
+        - Autenticação
+      summary: Cadastrar novo usuário na base de dados
+      description: |
+        Persiste um novo perfil de usuário com senha criptografada via BCrypt com salt aleatório.
+        Atribui automaticamente saldo inicial de pontuação ecológica (50 pontos para Pessoa Física, 100 pontos para Pessoa Jurídica) e define permissões administrativas caso o e-mail contenha `admin` ou `@reveste.com.br`.
+      operationId: cadastrarUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioCadastroDTO'
+            example:
+              nome: "Mariana Silva"
+              email: "mariana.silva@exemplo.com"
+              senha: "senhaForte123"
+              documento: "123.456.789-00"
+              endereco: "Rua das Flores, 120 - Centro, Itapetininga/SP"
+              tipo: "pf"
+              pontoColeta: false
+      responses:
+        '201':
+          description: Usuário registrado com sucesso e sessão inicializada com token JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponseDTO'
+              example:
+                id: 3
+                nome: "Mariana Silva"
+                email: "mariana.silva@exemplo.com"
+                documento: "123.456.789-00"
+                endereco: "Rua das Flores, 120 - Centro, Itapetininga/SP"
+                tipo: "pf"
+                pontoColeta: false
+                isAdmin: false
+                pontos: 50
+                pecasDoadas: 0
+                dataCadastro: "2026-11-26T18:00:00"
+                token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '400':
+          description: Falha de validação ou e-mail duplicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-11-26T18:00:01"
+                status: 400
+                error: "Bad Request"
+                message: "Este e-mail já está cadastrado no sistema."
+                path: "/api/auth/cadastro"
+
+  /api/auth/login:
+    post:
+      tags:
+        - Autenticação
+      summary: Autenticar usuário e emitir token JWT
+      description: |
+        Valida as credenciais (e-mail e senha) contra os registros persistidos.
+        Executa verificação de hash BCrypt e converte de forma transparente senhas em texto puro legadas para BCrypt na primeira autenticação com sucesso.
+      operationId: loginUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioLoginDTO'
+            example:
+              email: "beatriz@fatec.sp.gov.br"
+              senha: "fatec"
+      responses:
+        '200':
+          description: Autenticação bem-sucedida com retorno do perfil e token JWT emitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponseDTO'
+        '400':
+          description: Senha incorreta informada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-11-26T18:02:00"
+                status: 400
+                error: "Bad Request"
+                message: "Senha incorreta. Por favor, tente novamente."
+                path: "/api/auth/login"
+        '404':
+          description: E-mail não localizado no banco de dados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-11-26T18:02:01"
+                status: 404
+                error: "Not Found"
+                message: "E-mail não encontrado no banco de dados: usuario@exemplo.com"
+                path: "/api/auth/login"
+
+  /api/auth/validar-token:
+    get:
+      tags:
+        - Autenticação
+      summary: Validar token JWT e retornar sessão do usuário
+      description: |
+        Verifica a integridade da assinatura criptográfica HMAC-SHA256 e a validade temporal do token (expiração padrão de 24 horas).
+      operationId: validarToken
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token válido. Retorna o perfil atualizado do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponseDTO'
+        '401':
+          description: Token ausente, adulterado ou expirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/me:
+    get:
+      tags:
+        - Autenticação
+      summary: Recuperar dados do usuário atual logado
+      description: Atalho semântico para validação do token e consulta imediata do perfil do requisitante.
+      operationId: obterUsuarioAtual
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Perfil do usuário logado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponseDTO'
+        '401':
+          description: Não autorizado.
+
+  /api/usuarios:
+    get:
+      tags:
+        - Usuários
+      summary: Listar todos os usuários
+      description: Retorna a coleção completa de perfis de usuários cadastrados no banco de dados.
+      operationId: listarUsuarios
+      responses:
+        '200':
+          description: Lista de usuários obtida com sucesso.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsuarioResponseDTO'
+
+  /api/usuarios/{id}:
+    get:
+      tags:
+        - Usuários
+      summary: Buscar usuário por ID
+      description: Obtém as informações públicas do perfil a partir do seu identificador numérico único.
+      operationId: buscarUsuarioPorId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador único do usuário
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      responses:
+        '200':
+          description: Usuário localizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponseDTO'
+        '404':
+          description: Usuário não encontrado com o ID especificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/usuarios/{id}/pontos:
+    put:
+      tags:
+        - Usuários
+      summary: Adicionar pontos sustentáveis e peças doadas
+      description: |
+        Credita novos pontos verdes e incrementa o total de peças doadas validadas na conta do usuário.
+        Utilizado principalmente por Pontos de Coleta e Administradores na triagem física.
+      operationId: adicionarPontosUsuario
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador do usuário recebedor
+          schema:
+            type: integer
+            format: int64
+            example: 1
+        - name: pontos
+          in: query
+          required: true
+          description: Quantidade de pontos a creditar
+          schema:
+            type: integer
+            example: 50
+        - name: pecas
+          in: query
+          required: true
+          description: Quantidade de peças têxteis validadas
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: Saldo e contagem atualizados com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponseDTO'
+        '404':
+          description: Usuário não localizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/itens:
+    post:
+      tags:
+        - Itens de Doação
+      summary: Cadastrar novo item ou lote de doação
+      description: |
+        Insere uma nova peça de roupa ou lote no ecossistema ReVeste.
+        Aplica regras de POO da classe `ItemDoacao` para:
+        1. Gerar automaticamente código de rastreamento `REV-XXXX` se omitido.
+        2. Calcular automaticamente a pontuação sustentável (`pontosSustentaveis`) de acordo com o fator da categoria multiplicado pela quantidade.
+      operationId: criarItemDoacao
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemDoacaoRequestDTO'
+            example:
+              titulo: "Jaqueta Corta-Vento ReVeste"
+              descricao: "Tecido impermeável leve, revisada e pronta para o inverno."
+              categoria: "Jaquetas"
+              tamanho: "G"
+              quantidade: 1
+              modalidade: "Doação"
+              preco: null
+              pontoColeta: "Faculdade de Tecnologia (FATEC)"
+              doador: "Beatriz Melo"
+              whatsapp: "15999990000"
+              status: "Aguardando entrega"
+      responses:
+        '201':
+          description: Item cadastrado com sucesso e pontuação calculada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemDoacaoResponseDTO'
+        '400':
+          description: Violação de validação de campos obrigatórios.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+        - Itens de Doação
+      summary: Listar todos os itens cadastrados
+      description: Recupera a lista com todas as peças registradas. Permite filtro opcional por categoria.
+      operationId: listarItensDoacao
+      parameters:
+        - name: categoria
+          in: query
+          required: false
+          description: Nome da categoria para filtro case-insensitive (ex: Jaquetas, Camisas, Calças)
+          schema:
+            type: string
+            example: "Jaquetas"
+      responses:
+        '200':
+          description: Lista de itens retornada com sucesso.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ItemDoacaoResponseDTO'
+
+  /api/itens/{id}:
+    get:
+      tags:
+        - Itens de Doação
+      summary: Buscar item de doação por ID
+      description: Retorna os dados completos e histórico de pontuação de uma peça específica.
+      operationId: buscarItemDoacaoPorId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador numérico único do item
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      responses:
+        '200':
+          description: Item localizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemDoacaoResponseDTO'
+        '404':
+          description: Item de doação não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Itens de Doação
+      summary: Atualizar item de doação existente
+      description: Atualiza os atributos da peça e recalcula a pontuação ecológica caso categoria ou quantidade tenham sido alteradas.
+      operationId: atualizarItemDoacao
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador do item a ser modificado
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemDoacaoRequestDTO'
+      responses:
+        '200':
+          description: Item atualizado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemDoacaoResponseDTO'
+        '400':
+          description: Payload com dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Item não encontrado para atualização.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Itens de Doação
+      summary: Excluir item de doação
+      description: Remove permanentemente o registro de um item ou lote de doação pelo ID.
+      operationId: deletarItemDoacao
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador único do item a remover
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      responses:
+        '204':
+          description: Item excluído com sucesso (Sem conteúdo no corpo de resposta).
+        '404':
+          description: Item não localizado para exclusão.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/campanhas:
+    get:
+      tags:
+        - Campanhas Solidárias
+      summary: Listar todas as campanhas solidárias
+      description: Retorna a coleção com todas as campanhas comunitárias de arrecadação cadastradas.
+      operationId: listarCampanhas
+      responses:
+        '200':
+          description: Lista de campanhas recuperada com sucesso.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CampanhaResponseDTO'
+
+    post:
+      tags:
+        - Campanhas Solidárias
+      summary: Cadastrar nova campanha comunitária
+      description: Cria uma nova iniciativa comunitária com metas de arrecadação, período de vigência e itens prioritários.
+      operationId: criarCampanha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampanhaRequestDTO'
+            example:
+              nome: "Agasalho Solidário 2026"
+              organizador: "Fundo Social de Solidariedade"
+              local: "Praça dos Três Poderes, Centro · Itapetininga/SP"
+              descricao: "Arrecadação emergencial de agasalhos e cobertores para famílias em vulnerabilidade social."
+              itensPrioritarios: "Casacos de frio, Cobertores, Meias adultas e infantis, Moletom"
+              periodo: "01 Jun – 30 Out 2026"
+              meta: 2000
+              status: "Ativa"
+      responses:
+        '201':
+          description: Campanha criada com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampanhaResponseDTO'
+        '400':
+          description: Dados obrigatórios ausentes ou incorretos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/campanhas/{id}:
+    get:
+      tags:
+        - Campanhas Solidárias
+      summary: Buscar campanha por ID
+      description: Retorna os detalhes de uma campanha específica.
+      operationId: buscarCampanhaPorId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador numérico da campanha
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      responses:
+        '200':
+          description: Campanha localizada com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampanhaResponseDTO'
+        '404':
+          description: Campanha não encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Campanhas Solidárias
+      summary: Atualizar campanha existente
+      description: Atualiza os dados cadastrais, meta ou status de uma campanha ativa.
+      operationId: atualizarCampanha
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador da campanha a ser modificada
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampanhaRequestDTO'
+      responses:
+        '200':
+          description: Campanha atualizada com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampanhaResponseDTO'
+        '404':
+          description: Campanha não encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Campanhas Solidárias
+      summary: Excluir campanha por ID
+      description: Remove a campanha solidária especificada.
+      operationId: deletarCampanha
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador da campanha a excluir
+          schema:
+            type: integer
+            format: int64
+            example: 1
+      responses:
+        '204':
+          description: Campanha excluída com sucesso.
+        '404':
+          description: Campanha não localizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Autenticação via JSON Web Token (RFC 7519) com formato `Bearer <token>`.
+
+  schemas:
+    UsuarioCadastroDTO:
+      type: object
+      required:
+        - nome
+        - email
+        - senha
+      properties:
+        nome:
+          type: string
+          description: Nome completo ou Razão Social
+          example: "Beatriz Melo"
+        email:
+          type: string
+          format: email
+          description: E-mail único de acesso
+          example: "beatriz@fatec.sp.gov.br"
+        senha:
+          type: string
+          format: password
+          minLength: 4
+          description: Senha em texto puro a ser criptografada com BCrypt
+          example: "fatec123"
+        documento:
+          type: string
+          description: CPF ou CNPJ formatado
+          example: "450.123.890-11"
+        endereco:
+          type: string
+          description: Endereço completo
+          example: "Av. Dr. Cyro de Albuquerque, 4750 - Itapetininga/SP"
+        tipo:
+          type: string
+          enum: [pf, pj, admin]
+          default: pf
+          description: Tipo de conta
+          example: "pf"
+        pontoColeta:
+          type: boolean
+          default: false
+          description: Indica se o perfil pode receber e validar doações
+          example: false
+
+    UsuarioLoginDTO:
+      type: object
+      required:
+        - email
+        - senha
+      properties:
+        email:
+          type: string
+          format: email
+          description: E-mail cadastrado
+          example: "beatriz@fatec.sp.gov.br"
+        senha:
+          type: string
+          format: password
+          description: Senha de acesso
+          example: "fatec"
+
+    UsuarioResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        nome:
+          type: string
+          example: "Beatriz Melo"
+        email:
+          type: string
+          format: email
+          example: "beatriz@fatec.sp.gov.br"
+        documento:
+          type: string
+          example: "450.123.890-11"
+        endereco:
+          type: string
+          example: "Av. Dr. Cyro de Albuquerque, 4750 - Itapetininga/SP"
+        tipo:
+          type: string
+          example: "pf"
+        pontoColeta:
+          type: boolean
+          example: true
+        isAdmin:
+          type: boolean
+          example: false
+        pontos:
+          type: integer
+          description: Saldo de Pontos Verdes sustentáveis acumulados
+          example: 450
+        pecasDoadas:
+          type: integer
+          description: Total acumulado de peças doadas validadas
+          example: 14
+        dataCadastro:
+          type: string
+          format: date-time
+          example: "2026-11-26T18:00:00"
+        token:
+          type: string
+          description: Token de autenticação JWT assinado (quando aplicável)
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+    ItemDoacaoRequestDTO:
+      type: object
+      required:
+        - titulo
+        - descricao
+        - categoria
+        - tamanho
+        - quantidade
+        - pontoColeta
+        - doador
+      properties:
+        titulo:
+          type: string
+          minLength: 3
+          maxLength: 100
+          description: Título ou nome descritivo da peça
+          example: "Jaqueta Jeans Upcycling"
+        descricao:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Estado de conservação e detalhes do tecido
+          example: "Em perfeito estado, restaurada, 100% algodão."
+        categoria:
+          type: string
+          description: Categoria para cálculo automático de pontos sustentáveis
+          example: "Jaquetas"
+        tamanho:
+          type: string
+          description: Tamanho da peça (ex: PP, P, M, G, GG, 40, Único)
+          example: "M"
+        quantidade:
+          type: integer
+          minimum: 1
+          default: 1
+          description: Quantidade de peças no lote
+          example: 1
+        modalidade:
+          type: string
+          enum: [Doação, Troca, Venda]
+          default: Doação
+          example: "Doação"
+        preco:
+          type: number
+          format: double
+          nullable: true
+          description: Preço simbólico quando modalidade for Venda
+          example: null
+        pontoColeta:
+          type: string
+          description: Ponto credenciado de entrega física
+          example: "Faculdade de Tecnologia (FATEC)"
+        doador:
+          type: string
+          description: Nome do doador
+          example: "Beatriz Melo"
+        whatsapp:
+          type: string
+          description: Telefone/WhatsApp com DDD
+          example: "15999990000"
+        codigo:
+          type: string
+          description: Código único de rastreio (gerado automaticamente se omitido)
+          example: "REV-8841"
+        fotoUrl:
+          type: string
+          description: URL pública ou Base64 da fotografia da peça
+          example: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=500"
+        status:
+          type: string
+          default: DISPONIVEL
+          example: "Aguardando entrega"
+
+    ItemDoacaoResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        codigo:
+          type: string
+          description: Código de rastreamento com prefixo REV
+          example: "REV-8841"
+        fotoUrl:
+          type: string
+          example: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=500"
+        titulo:
+          type: string
+          example: "Jaqueta Jeans Upcycling"
+        descricao:
+          type: string
+          example: "Em perfeito estado, restaurada, 100% algodão."
+        categoria:
+          type: string
+          example: "Jaquetas"
+        tamanho:
+          type: string
+          example: "M"
+        quantidade:
+          type: integer
+          example: 1
+        modalidade:
+          type: string
+          example: "Doação"
+        preco:
+          type: number
+          format: double
+          example: 0.0
+        pontoColeta:
+          type: string
+          example: "Faculdade de Tecnologia (FATEC)"
+        doador:
+          type: string
+          example: "Beatriz Melo"
+        whatsapp:
+          type: string
+          example: "15999990000"
+        status:
+          type: string
+          example: "Aguardando entrega"
+        pontosSustentaveis:
+          type: integer
+          description: Pontuação ecológica calculada automaticamente pelas regras de POO
+          example: 50
+        dataCadastro:
+          type: string
+          format: date-time
+          example: "2026-11-26T18:00:00"
+
+    CampanhaRequestDTO:
+      type: object
+      required:
+        - nome
+        - descricao
+        - meta
+      properties:
+        nome:
+          type: string
+          minLength: 3
+          maxLength: 150
+          example: "Agasalho Solidário 2026"
+        organizador:
+          type: string
+          example: "Fundo Social de Solidariedade"
+        local:
+          type: string
+          example: "Praça dos Três Poderes, Centro · Itapetininga/SP"
+        descricao:
+          type: string
+          example: "Arrecadação emergencial de agasalhos e cobertores."
+        itensPrioritarios:
+          type: string
+          description: Itens prioritários separados por vírgula
+          example: "Casacos de frio, Cobertores, Moletom"
+        periodo:
+          type: string
+          example: "01 Jun – 30 Out 2026"
+        meta:
+          type: integer
+          minimum: 1
+          description: Meta total de peças a arrecadar
+          example: 2000
+        status:
+          type: string
+          default: Ativa
+          example: "Ativa"
+
+    CampanhaResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        nome:
+          type: string
+          example: "Agasalho Solidário 2026"
+        organizador:
+          type: string
+          example: "Fundo Social de Solidariedade"
+        local:
+          type: string
+          example: "Praça dos Três Poderes, Centro · Itapetininga/SP"
+        descricao:
+          type: string
+          example: "Arrecadação emergencial de agasalhos e cobertores."
+        itensPrioritarios:
+          type: array
+          items:
+            type: string
+          example: ["Casacos de frio", "Cobertores", "Moletom"]
+        periodo:
+          type: string
+          example: "01 Jun – 30 Out 2026"
+        arrecadado:
+          type: integer
+          example: 1420
+        meta:
+          type: integer
+          example: 2000
+        familiasAtendidas:
+          type: integer
+          example: 310
+        status:
+          type: string
+          example: "Ativa"
+        dataCadastro:
+          type: string
+          format: date-time
+          example: "2026-11-26T18:00:00"
+
+    ErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+        - path
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-11-26T18:00:00"
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "Falha na validação dos campos da requisição"
+        path:
+          type: string
+          example: "/api/itens"
+        details:
+          type: array
+          items:
+            type: string
+          nullable: true
+          example:
+            - "Campo 'titulo': O título deve conter entre 3 e 100 caracteres"
+            - "Campo 'pontoColeta': O ponto de coleta é obrigatório"

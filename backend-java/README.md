@@ -39,17 +39,22 @@ JSON da especificação OpenAPI v3:
 
 ## ☁️ Banco de Dados PostgreSQL (Supabase na Nuvem)
 
-O back-end está conectado diretamente ao seu banco de dados PostgreSQL do **Supabase**:
-* **Host:** `aws-0-us-east-1.pooler.supabase.com` (Porta `5432`)
-* **Banco:** `postgres`
-* **Usuário:** `postgres.nebknibfzdfhjordpijb`
-* **Tabelas criadas e sincronizadas automaticamente:** `usuarios` e `itens_doacao`
-* **Persistência permanente na nuvem:** todos os cadastros, logins e doações ficam gravados diretamente no Supabase!
+O back-end conecta-se ao banco de dados PostgreSQL do **Supabase** via variáveis de ambiente com suporte a fallback:
+* **Tabelas sincronizadas automaticamente:** `usuarios`, `itens_doacao` e `campanhas`
+* **Persistência permanente na nuvem:** todos os cadastros, logins, doações e campanhas ficam gravados diretamente no Supabase!
+
+---
+
+## 🔒 Segurança & Autenticação (BCrypt + JWT RFC 7519)
+1. **Criptografia de Senhas (BCrypt):** Senhas nunca são persistidas em texto puro. O sistema utiliza `BCryptPasswordEncoder` com salt dinâmico e suporte automático a migração transparente de senhas legadas.
+2. **Tokens JWT:** Ao autenticar (`/api/auth/login`) ou cadastrar (`/api/auth/cadastro`), o servidor gera e devolve um token assinado com HMAC-SHA256, contendo identificação, perfil e validade do usuário.
+3. **Validação de Sessão:** O endpoint `/api/auth/validar-token` (ou `/api/auth/me`) recebe o cabeçalho `Authorization: Bearer <token>` para validar a sessão e retornar os dados do perfil.
 
 ---
 
 ## 📡 Endpoints e Verbos HTTP (CRUD)
 
+### Itens de Doação (`/api/itens`)
 | Operação | Método | Endpoint | Descrição | Códigos de Resposta |
 | :--- | :--- | :--- | :--- | :--- |
 | **Criar Item** | `POST` | `/api/itens` | Cadastra uma nova peça/lote e calcula pontos POO | `201 Created`, `400 Bad Request` |
@@ -57,6 +62,24 @@ O back-end está conectado diretamente ao seu banco de dados PostgreSQL do **Sup
 | **Buscar por ID** | `GET` | `/api/itens/{id}` | Retorna um item específico pelo seu ID | `200 OK`, `404 Not Found` |
 | **Atualizar Item**| `PUT` | `/api/itens/{id}` | Atualiza todas as informações do item | `200 OK`, `400 Bad Request`, `404 Not Found` |
 | **Deletar Item** | `DELETE`| `/api/itens/{id}` | Remove um item específico pelo ID | `204 No Content`, `404 Not Found` |
+
+### Campanhas Solidárias (`/api/campanhas`)
+| Operação | Método | Endpoint | Descrição | Códigos de Resposta |
+| :--- | :--- | :--- | :--- | :--- |
+| **Criar Campanha** | `POST` | `/api/campanhas` | Cadastra uma nova campanha comunitária | `201 Created`, `400 Bad Request` |
+| **Listar Todas** | `GET` | `/api/campanhas` | Retorna todas as campanhas solidárias ativas | `200 OK` |
+| **Buscar por ID** | `GET` | `/api/campanhas/{id}` | Retorna dados detalhados da campanha | `200 OK`, `404 Not Found` |
+| **Atualizar Campanha** | `PUT` | `/api/campanhas/{id}` | Atualiza metas e dados da campanha | `200 OK`, `400 Bad Request` |
+| **Deletar Campanha** | `DELETE`| `/api/campanhas/{id}` | Remove uma campanha pelo ID | `204 No Content`, `404 Not Found` |
+
+### Autenticação & Usuários (`/api/auth` e `/api/usuarios`)
+| Operação | Método | Endpoint | Descrição | Códigos de Resposta |
+| :--- | :--- | :--- | :--- | :--- |
+| **Cadastrar Usuário** | `POST` | `/api/auth/cadastro` | Persiste usuário com senha criptografada em BCrypt | `201 Created`, `400 Bad Request` |
+| **Login com JWT** | `POST` | `/api/auth/login` | Autentica e gera token JWT de sessão | `200 OK`, `400 Bad Request`, `404 Not Found` |
+| **Validar Token** | `GET` | `/api/auth/validar-token` | Valida token Bearer JWT e retorna perfil logado | `200 OK`, `401 Unauthorized` |
+| **Listar Usuários** | `GET` | `/api/usuarios` | Lista perfis cadastrados no banco | `200 OK` |
+| **Creditar Pontos** | `PUT` | `/api/usuarios/{id}/pontos` | Adiciona pontos verdes e peças doadas | `200 OK`, `404 Not Found` |
 
 ### Exemplo de Payload JSON para POST / PUT:
 ```json

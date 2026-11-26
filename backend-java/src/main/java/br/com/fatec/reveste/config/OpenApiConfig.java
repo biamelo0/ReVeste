@@ -10,10 +10,6 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
-/**
- * Configuração personalizada da documentação Swagger / OpenAPI.
- * Atende aos requisitos de personalização de metadados da API para a disciplina de POO.
- */
 @Configuration
 public class OpenApiConfig {
 

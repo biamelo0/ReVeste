@@ -4,10 +4,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/**
- * Configuração de Cross-Origin Resource Sharing (CORS).
- * Permite que a aplicação front-end (Next.js / React) consuma a API RESTful sem bloqueios no navegador.
- */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 

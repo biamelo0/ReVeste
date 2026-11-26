@@ -41,6 +41,9 @@ public class UsuarioResponseDTO {
     @Schema(description = "Data de cadastro no sistema")
     private LocalDateTime dataCadastro;
 
+    @Schema(description = "Token de autenticação JWT (RFC 7519)", example = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
+    private String token;
+
     public UsuarioResponseDTO() {}
 
     public UsuarioResponseDTO(Usuario u) {
@@ -55,6 +58,11 @@ public class UsuarioResponseDTO {
         this.pontos = u.getPontos();
         this.pecasDoadas = u.getPecasDoadas();
         this.dataCadastro = u.getDataCadastro();
+    }
+
+    public UsuarioResponseDTO(Usuario u, String token) {
+        this(u);
+        this.token = token;
     }
 
     public Long getId() {
@@ -143,5 +151,13 @@ public class UsuarioResponseDTO {
 
     public void setDataCadastro(LocalDateTime dataCadastro) {
         this.dataCadastro = dataCadastro;
+    }
+
+    public String getToken() {
+        return token;
+    }
+
+    public void setToken(String token) {
+        this.token = token;
     }
 }

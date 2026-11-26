@@ -4,10 +4,6 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/**
- * Entidade de Domínio representando um Item / Peça de Doação no sistema ReVeste.
- * Aplica os conceitos fundamentais de POO: Encapsulamento, Construtores e Métodos de Negócio.
- */
 @Entity
 @Table(name = "itens_doacao")
 public class ItemDoacao {
@@ -35,7 +31,7 @@ public class ItemDoacao {
     private Integer quantidade;
 
     @Column(nullable = false, length = 30)
-    private String modalidade; // "Doação", "Troca" ou "Venda"
+    private String modalidade;
 
     @Column
     private Double preco;
@@ -53,7 +49,7 @@ public class ItemDoacao {
     private String fotoUrl;
 
     @Column(nullable = false, length = 50)
-    private String status; // "Aguardando entrega", "Recebido no ponto", "Validado pela ONG", "Reprovado", "DISPONIVEL"
+    private String status;
 
     @Column(name = "pontos_sustentaveis", nullable = false)
     private Integer pontosSustentaveis;
@@ -61,7 +57,6 @@ public class ItemDoacao {
     @Column(name = "data_cadastro", nullable = false)
     private LocalDateTime dataCadastro;
 
-    // Construtor Padrão (exigido pelo JPA / Hibernate)
     public ItemDoacao() {
         this.dataCadastro = LocalDateTime.now();
         this.status = "DISPONIVEL";
@@ -70,7 +65,6 @@ public class ItemDoacao {
         this.pontosSustentaveis = 30;
     }
 
-    // Construtor Completo (Prática POO)
     public ItemDoacao(Long id, String titulo, String descricao, String categoria, String tamanho,
                       Integer quantidade, String modalidade, Double preco, String pontoColeta,
                       String doador, String whatsapp, String status) {
@@ -90,11 +84,7 @@ public class ItemDoacao {
         this.pontosSustentaveis = calcularPontosSustentaveis();
     }
 
-    /**
-     * Regra de Negócio Orientada a Objetos:
-     * Calcula o total de pontos ecológicos / sustentáveis gerados por este lote/peça
-     * com base na quantidade e na categoria da vestimenta.
-     */
+    // Calculo dos pontos por peça
     public int calcularPontosSustentaveis() {
         int fatorCategoria = switch (this.categoria != null ? this.categoria.toLowerCase() : "") {
             case "jaquetas", "casacos", "agasalhos" -> 50;
@@ -107,10 +97,6 @@ public class ItemDoacao {
         int qtd = (this.quantidade != null && this.quantidade > 0) ? this.quantidade : 1;
         return fatorCategoria * qtd;
     }
-
-    // ===================================================================
-    // Getters e Setters (Encapsulamento POO)
-    // ===================================================================
 
     public Long getId() {
         return id;
@@ -242,17 +228,19 @@ public class ItemDoacao {
         this.dataCadastro = dataCadastro;
     }
 
+    // Sobrescrever equals e hashCode baseado no ID é padrão em JPA/Hibernate:
+    // Se não sobrescrever, o Java usa == (endereço de memória), então 2 instâncias com id=1 seriam "diferentes"
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        ItemDoacao that = (ItemDoacao) o;
-        return Objects.equals(id, that.id);
+        if (this == o) return true; // Mesma referência na memória
+        if (o == null || getClass() != o.getClass()) return false; // Evita NullPointerException e compara classes
+        ItemDoacao that = (ItemDoacao) o; // Cast seguro após validar o tipo acima
+        return Objects.equals(id, that.id); // No banco, a identidade é a chave primária (ID)
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return Objects.hash(id); // Contrato do Java: se equals for true, o hashCode DEVE ser idêntico
     }
 
     @Override

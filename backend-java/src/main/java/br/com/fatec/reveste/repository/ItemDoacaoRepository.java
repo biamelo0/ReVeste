@@ -5,11 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-/**
- * Repositório Spring Data JPA para operações de persistência da entidade ItemDoacao.
- */
 public interface ItemDoacaoRepository extends JpaRepository<ItemDoacao, Long> {
 
+    // O Spring Data JPA monta a query sozinho pelo nome do método (Derived Query Method)
     List<ItemDoacao> findByCategoriaIgnoreCase(String categoria);
 
     List<ItemDoacao> findByStatusIgnoreCase(String status);

@@ -5,9 +5,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Estrutura padronizada para retorno de erros na API RESTful.
- */
 @Schema(description = "Estrutura padrão de erro retornado pela API")
 public class ErrorResponse {
 

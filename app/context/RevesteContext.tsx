@@ -9,7 +9,11 @@ import {
   deletarItemJava,
   cadastrarUsuarioApi,
   loginUsuarioApi,
-  adicionarPontosUsuarioApi,
+  validarTokenApi,
+  listarCampanhasJava,
+  criarCampanhaJava,
+  getStoredToken,
+  setStoredToken,
 } from "@/lib/javaApi";
 
 export interface UserProfile {
@@ -423,6 +427,7 @@ export function RevesteProvider({ children }: { children: React.ReactNode }) {
       const online = await checkJavaApiHealth();
       setIsJavaApiOnline(online);
       if (online) {
+        // 1. Carrega doações cadastradas no Java Spring Boot
         const itensJava = await listarItensJava();
         if (itensJava && itensJava.length > 0) {
           const mapped: DoacaoItem[] = itensJava.map((item) => ({
@@ -443,6 +448,54 @@ export function RevesteProvider({ children }: { children: React.ReactNode }) {
             fotoUrl: item.fotoUrl,
           }));
           setDoacoes(mapped);
+        }
+
+        // 2. Carrega campanhas cadastradas no Java Spring Boot
+        try {
+          const campanhasJava = await listarCampanhasJava();
+          if (campanhasJava && campanhasJava.length > 0) {
+            const mappedCamps: CampanhaItem[] = campanhasJava.map((camp) => ({
+              id: String(camp.id),
+              nome: camp.nome,
+              organizador: camp.organizador,
+              local: camp.local,
+              descricao: camp.descricao,
+              itensPrioritarios: camp.itensPrioritarios || [],
+              periodo: camp.periodo,
+              arrecadado: camp.arrecadado,
+              meta: camp.meta,
+              familiasAtendidas: camp.familiasAtendidas,
+              status: camp.status === "Encerrada" ? "Encerrada" : "Ativa",
+            }));
+            setCampanhas(mappedCamps);
+          }
+        } catch {
+          // Mantém campanhas padrão
+        }
+
+        // 3. Valida token JWT salvo no navegador para restaurar sessão com segurança
+        const tokenSalvo = getStoredToken();
+        if (tokenSalvo) {
+          try {
+            const userValidado = await validarTokenApi(tokenSalvo);
+            if (userValidado) {
+              setUser({
+                id: String(userValidado.id),
+                nome: userValidado.nome,
+                email: userValidado.email,
+                documento: userValidado.documento || "",
+                endereco: userValidado.endereco || "",
+                tipo: userValidado.tipo,
+                isAdmin: userValidado.isAdmin,
+                pontoColeta: userValidado.pontoColeta,
+                pontos: userValidado.pontos,
+                pecasDoadas: userValidado.pecasDoadas,
+                isLoggedIn: true,
+              });
+            }
+          } catch {
+            setStoredToken(null);
+          }
         }
       }
     } catch {
@@ -763,6 +816,7 @@ export function RevesteProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    setStoredToken(null);
     setUser({
       ...EMPTY_USER,
       isLoggedIn: false,
@@ -981,6 +1035,26 @@ export function RevesteProvider({ children }: { children: React.ReactNode }) {
       status: "Ativa",
     };
     setCampanhas((prev) => [nova, ...prev]);
+
+    // Sincroniza com a API Java Spring Boot
+    if (isJavaApiOnline) {
+      criarCampanhaJava({
+        nome: dados.nome,
+        organizador: dados.organizador || "Instituição Parceira",
+        local: dados.local || "Itapetininga/SP",
+        descricao: dados.descricao,
+        itensPrioritarios: dados.itensPrioritarios.join(", "),
+        periodo: dados.periodo,
+        meta: dados.meta,
+        status: "Ativa",
+      })
+        .then((criada) => {
+          setCampanhas((prev) =>
+            prev.map((c) => (c.nome === dados.nome ? { ...c, id: String(criada.id) } : c))
+          );
+        })
+        .catch((err) => console.warn("Erro ao salvar campanha na API Java:", err));
+    }
   };
 
   const doarParaCampanha: RevesteContextType["doarParaCampanha"] = (campanhaId, quantidade, descricaoItens, tamanho) => {

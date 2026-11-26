@@ -4,10 +4,6 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/**
- * Entidade de Usuário no sistema ReVeste.
- * Representa Doadores, Pontos de Coleta, ONGs e Administradores com persistência em banco.
- */
 @Entity
 @Table(name = "usuarios")
 public class Usuario {
@@ -32,7 +28,7 @@ public class Usuario {
     private String endereco;
 
     @Column(nullable = false, length = 20)
-    private String tipo; // "pf", "pj" ou "admin"
+    private String tipo;
 
     @Column(nullable = false)
     private Boolean pontoColeta;
@@ -79,7 +75,6 @@ public class Usuario {
         this.pecasDoadas += pecas;
     }
 
-    // Getters e Setters
     public Long getId() {
         return id;
     }
@@ -176,16 +171,17 @@ public class Usuario {
         this.dataCadastro = dataCadastro;
     }
 
+    // Sobrescrever equals e hashCode baseado no ID e e-mail único pro Hibernate e Collections
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Usuario usuario = (Usuario) o;
+        if (this == o) return true; // Mesma referência na memória
+        if (o == null || getClass() != o.getClass()) return false; // Evita NullPointerException e compara classes
+        Usuario usuario = (Usuario) o; // Cast seguro após validar o tipo acima
         return Objects.equals(id, usuario.id) && Objects.equals(email, usuario.email);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, email);
+        return Objects.hash(id, email); // Contrato: se equals for true, o hashCode deve ser o mesmo
     }
 }

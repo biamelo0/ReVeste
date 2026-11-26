@@ -11,10 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Camada de Serviço (Service Layer) contendo as regras de negócio para itens de doação.
- * Realiza as conversões de DTO e chamadas ao repositório JPA.
- */
 @Service
 public class ItemDoacaoService {
 
@@ -24,9 +20,7 @@ public class ItemDoacaoService {
         this.repository = repository;
     }
 
-    /**
-     * Retorna todos os itens cadastrados no sistema.
-     */
+    // readOnly = true desativa o dirty checking do Hibernate e economiza memória em consultas
     @Transactional(readOnly = true)
     public List<ItemDoacaoResponseDTO> listarTodos() {
         return repository.findAll()
@@ -35,9 +29,6 @@ public class ItemDoacaoService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Busca um item específico pelo ID.
-     */
     @Transactional(readOnly = true)
     public ItemDoacaoResponseDTO buscarPorId(Long id) {
         ItemDoacao item = repository.findById(id)
@@ -45,9 +36,6 @@ public class ItemDoacaoService {
         return new ItemDoacaoResponseDTO(item);
     }
 
-    /**
-     * Cadastra um novo item de doação e calcula seus pontos de sustentabilidade.
-     */
     @Transactional
     public ItemDoacaoResponseDTO cadastrar(ItemDoacaoRequestDTO dto) {
         ItemDoacao item = new ItemDoacao();
@@ -57,9 +45,6 @@ public class ItemDoacaoService {
         return new ItemDoacaoResponseDTO(salvo);
     }
 
-    /**
-     * Atualiza os dados de um item existente pelo ID.
-     */
     @Transactional
     public ItemDoacaoResponseDTO atualizar(Long id, ItemDoacaoRequestDTO dto) {
         ItemDoacao item = repository.findById(id)
@@ -71,9 +56,6 @@ public class ItemDoacaoService {
         return new ItemDoacaoResponseDTO(atualizado);
     }
 
-    /**
-     * Remove um item pelo ID.
-     */
     @Transactional
     public void deletar(Long id) {
         if (!repository.existsById(id)) {
@@ -82,9 +64,6 @@ public class ItemDoacaoService {
         repository.deleteById(id);
     }
 
-    /**
-     * Filtra itens por categoria.
-     */
     @Transactional(readOnly = true)
     public List<ItemDoacaoResponseDTO> buscarPorCategoria(String categoria) {
         return repository.findByCategoriaIgnoreCase(categoria)
@@ -93,9 +72,6 @@ public class ItemDoacaoService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Método auxiliar de mapeamento do DTO para a Entidade, invocando a lógica POO de recálculo de pontos.
-     */
     private void preencherDados(ItemDoacao item, ItemDoacaoRequestDTO dto) {
         if (dto.getCodigo() != null && !dto.getCodigo().isBlank()) {
             item.setCodigo(dto.getCodigo());
@@ -115,6 +91,5 @@ public class ItemDoacaoService {
         item.setDoador(dto.getDoador());
         item.setWhatsapp(dto.getWhatsapp());
         item.setStatus(dto.getStatus() != null ? dto.getStatus() : "DISPONIVEL");
-        // O método setQuantidade e setCategoria já recalculam os pontos ecológicos via POO
     }
 }

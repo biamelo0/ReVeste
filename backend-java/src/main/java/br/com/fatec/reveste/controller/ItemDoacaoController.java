@@ -19,10 +19,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * Controlador RESTful para a gestão de Itens de Doação da ReVeste.
- * Implementa todas as operações CRUD exigidas e documentação completa via Swagger / OpenAPI.
- */
 @RestController
 @RequestMapping("/api/itens")
 @Tag(name = "Itens de Doação", description = "Operações CRUD para gerenciamento de roupas e peças sustentáveis")
@@ -34,9 +30,6 @@ public class ItemDoacaoController {
         this.service = service;
     }
 
-    // ===================================================================
-    // 1. POST - Inserir um item
-    // ===================================================================
     @PostMapping
     @Operation(
             summary = "Inserir um novo item de doação",
@@ -54,6 +47,7 @@ public class ItemDoacaoController {
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))
             )
     })
+    // Retornando 201 Created em vez de 200 OK genérico seguindo o padrão REST de criação
     public ResponseEntity<ItemDoacaoResponseDTO> criarItem(
             @Parameter(description = "Dados do item a ser cadastrado", required = true)
             @Valid @RequestBody ItemDoacaoRequestDTO dto) {
@@ -61,9 +55,6 @@ public class ItemDoacaoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
-    // ===================================================================
-    // 2. GET - Retornar todos os itens
-    // ===================================================================
     @GetMapping
     @Operation(
             summary = "Retornar todos os itens",
@@ -85,9 +76,6 @@ public class ItemDoacaoController {
         return ResponseEntity.ok(service.listarTodos());
     }
 
-    // ===================================================================
-    // 3. GET - Retornar somente um item pelo ID
-    // ===================================================================
     @GetMapping("/{id}")
     @Operation(
             summary = "Retornar um item pelo ID",
@@ -112,9 +100,6 @@ public class ItemDoacaoController {
         return ResponseEntity.ok(item);
     }
 
-    // ===================================================================
-    // 4. PUT - Atualizar informações de um item específico pelo ID
-    // ===================================================================
     @PutMapping("/{id}")
     @Operation(
             summary = "Atualizar informações de um item específico pelo ID",
@@ -146,9 +131,7 @@ public class ItemDoacaoController {
         return ResponseEntity.ok(atualizado);
     }
 
-    // ===================================================================
-    // 5. DELETE - Deletar um item específico pelo ID
-    // ===================================================================
+    // DELETE no padrão REST responde 204 No Content quando a exclusão dá certo
     @DeleteMapping("/{id}")
     @Operation(
             summary = "Deletar um item específico pelo ID",

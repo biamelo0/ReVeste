@@ -6,10 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/**
- * Data Transfer Object (DTO) para criação e atualização de um Item de Doação.
- * Possui regras de validação (Bean Validation) e documentação Swagger (@Schema).
- */
 @Schema(description = "Dados para cadastro ou atualização de um item de doação")
 public class ItemDoacaoRequestDTO {
 
@@ -68,7 +64,6 @@ public class ItemDoacaoRequestDTO {
         this.status = "DISPONIVEL";
     }
 
-    // Getters e Setters
     public String getTitulo() {
         return titulo;
     }

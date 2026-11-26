@@ -58,6 +58,32 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    // O front-end envia 'Authorization: Bearer <token>' para restaurar a sessão do usuário
+    @GetMapping("/auth/validar-token")
+    @Operation(summary = "Validar token JWT e retornar usuário logado", description = "Verifica se o token JWT é válido e retorna o perfil atualizado do usuário.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Token válido"),
+            @ApiResponse(responseCode = "401", description = "Token inválido, expirado ou ausente",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<UsuarioResponseDTO> validarToken(
+            @Parameter(description = "Token Bearer no formato: Bearer <token>")
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String token = authHeader.substring(7).trim();
+        UsuarioResponseDTO response = usuarioService.validarToken(token);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/auth/me")
+    @Operation(summary = "Obter dados do usuário atual a partir do token", description = "Atalho para validar sessão e obter perfil pelo token Bearer.")
+    public ResponseEntity<UsuarioResponseDTO> obterUsuarioAtual(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        return validarToken(authHeader);
+    }
+
     @GetMapping("/usuarios/{id}")
     @Operation(summary = "Buscar usuário por ID", description = "Retorna os dados do perfil de um usuário cadastrado.")
     public ResponseEntity<UsuarioResponseDTO> buscarPorId(@PathVariable Long id) {

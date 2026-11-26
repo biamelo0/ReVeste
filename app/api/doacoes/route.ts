@@ -1,9 +1,26 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { JAVA_API_BASE_URL } from "@/lib/javaApi";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export async function GET() {
+  // 1. Tenta obter da API Java Spring Boot (fonte unificada de dados)
+  try {
+    const javaRes = await fetch(`${JAVA_API_BASE_URL}/api/itens`, {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+    });
+    if (javaRes.ok) {
+      const itensJava = await javaRes.json();
+      return NextResponse.json(itensJava);
+    }
+  } catch {
+    // API Java offline, usa fallback Prisma
+  }
+
+  // 2. Fallback com Prisma
   try {
     const doacoes = await prisma.doacao.findMany({
       orderBy: { createdAt: "desc" },
@@ -21,6 +38,37 @@ export async function POST(req: Request) {
     const codigo = data.codigo || `REV-${Math.floor(1000 + Math.random() * 9000)}`;
     const pontosGerados = (Number(data.quantidade) || 1) * 30;
 
+    // 1. Tenta persistir no back-end Java Spring Boot
+    try {
+      const javaRes = await fetch(`${JAVA_API_BASE_URL}/api/itens`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          codigo,
+          titulo: data.titulo,
+          descricao: data.descricao,
+          categoria: data.categoria || "Camisas",
+          tamanho: data.tamanho || "M",
+          quantidade: Number(data.quantidade) || 1,
+          modalidade: data.modalidade || "Doação",
+          preco: data.preco ? Number(data.preco) : null,
+          pontoColeta: data.pontoDestino || "Faculdade de Tecnologia (FATEC)",
+          doador: data.doador || "Beatriz Melo",
+          whatsapp: data.whatsapp || "15999990000",
+          fotoUrl: data.fotoUrl,
+          status: "Aguardando entrega",
+        }),
+      });
+
+      if (javaRes.ok) {
+        const criadoJava = await javaRes.json();
+        return NextResponse.json(criadoJava, { status: 201 });
+      }
+    } catch {
+      // API Java offline, salva no Prisma
+    }
+
+    // 2. Fallback com Prisma
     const nova = await prisma.doacao.create({
       data: {
         codigo,

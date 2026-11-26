@@ -3,10 +3,6 @@ package br.com.fatec.reveste;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/**
- * Classe principal de inicialização da API ReVeste.
- * Desenvolvida para a disciplina de Programação Orientada a Objetos (FATEC).
- */
 @SpringBootApplication
 public class RevesteApiApplication {
 

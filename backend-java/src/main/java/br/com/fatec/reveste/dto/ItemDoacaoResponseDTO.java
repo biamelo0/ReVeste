@@ -5,9 +5,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
 
-/**
- * Data Transfer Object (DTO) para respostas das requisições na API ReVeste.
- */
 @Schema(description = "Dados retornados de um item de doação")
 public class ItemDoacaoResponseDTO {
 
@@ -80,7 +77,6 @@ public class ItemDoacaoResponseDTO {
         this.dataCadastro = item.getDataCadastro();
     }
 
-    // Getters e Setters
     public Long getId() {
         return id;
     }

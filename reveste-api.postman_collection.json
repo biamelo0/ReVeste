@@ -1,0 +1,354 @@
+{
+  "info": {
+    "_postman_id": "reveste-api-v1-collection",
+    "name": "🌿 ReVeste API — Coleção Completa",
+    "description": "Coleção completa de testes e endpoints da ReVeste API (Spring Boot + Next.js BFF) desenvolvida para a FATEC Itapetininga.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticação",
+      "item": [
+        {
+          "name": "POST Cadastro de Usuário",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Mariana Silva\",\n  \"email\": \"mariana.silva@exemplo.com\",\n  \"senha\": \"senhaForte123\",\n  \"documento\": \"123.456.789-00\",\n  \"endereco\": \"Rua das Flores, 120 - Centro, Itapetininga/SP\",\n  \"tipo\": \"pf\",\n  \"pontoColeta\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/cadastro",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "cadastro"]
+            }
+          }
+        },
+        {
+          "name": "POST Login de Usuário (Salva Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    pm.collectionVariables.set('token', jsonData.token);",
+                  "    console.log('Token JWT capturado com sucesso!');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"beatriz@fatec.sp.gov.br\",\n  \"senha\": \"fatec\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "GET Validar Token JWT",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/validar-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "validar-token"]
+            }
+          }
+        },
+        {
+          "name": "GET Obter Usuário Atual (/api/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Gestão de Usuários",
+      "item": [
+        {
+          "name": "GET Listar Todos os Usuários",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"]
+            }
+          }
+        },
+        {
+          "name": "GET Buscar Usuário por ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios", "1"]
+            }
+          }
+        },
+        {
+          "name": "PUT Adicionar Pontos e Peças Doadas",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/1/pontos?pontos=50&pecas=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios", "1", "pontos"],
+              "query": [
+                { "key": "pontos", "value": "50" },
+                { "key": "pecas", "value": "1" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Itens de Doação (Moda Circular)",
+      "item": [
+        {
+          "name": "POST Cadastrar Peça de Doação",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Jaqueta Corta-Vento ReVeste\",\n  \"descricao\": \"Tecido impermeável leve, revisada e pronta para o frio.\",\n  \"categoria\": \"Jaquetas\",\n  \"tamanho\": \"G\",\n  \"quantidade\": 1,\n  \"modalidade\": \"Doação\",\n  \"preco\": null,\n  \"pontoColeta\": \"Faculdade de Tecnologia (FATEC)\",\n  \"doador\": \"Beatriz Melo\",\n  \"whatsapp\": \"15999990000\",\n  \"status\": \"Aguardando entrega\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/itens",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "itens"]
+            }
+          }
+        },
+        {
+          "name": "GET Listar Todos os Itens",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/itens",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "itens"]
+            }
+          }
+        },
+        {
+          "name": "GET Filtrar Itens por Categoria",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/itens?categoria=Jaquetas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "itens"],
+              "query": [
+                { "key": "categoria", "value": "Jaquetas" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Buscar Item por ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/itens/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "itens", "1"]
+            }
+          }
+        },
+        {
+          "name": "PUT Atualizar Item de Doação",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Jaqueta Corta-Vento ReVeste (Atualizada)\",\n  \"descricao\": \"Higienizada e pronta para entrega.\",\n  \"categoria\": \"Jaquetas\",\n  \"tamanho\": \"GG\",\n  \"quantidade\": 1,\n  \"modalidade\": \"Doação\",\n  \"pontoColeta\": \"Faculdade de Tecnologia (FATEC)\",\n  \"doador\": \"Beatriz Melo\",\n  \"status\": \"Recebido no ponto\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/itens/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "itens", "1"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Excluir Item de Doação",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/itens/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "itens", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Campanhas Solidárias",
+      "item": [
+        {
+          "name": "GET Listar Todas as Campanhas",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/campanhas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "campanhas"]
+            }
+          }
+        },
+        {
+          "name": "GET Buscar Campanha por ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/campanhas/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "campanhas", "1"]
+            }
+          }
+        },
+        {
+          "name": "POST Criar Campanha Solidária",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Agasalho Solidário 2026\",\n  \"organizador\": \"Fundo Social de Solidariedade\",\n  \"local\": \"Praça dos Três Poderes, Centro · Itapetininga/SP\",\n  \"descricao\": \"Arrecadação emergencial de agasalhos e cobertores.\",\n  \"itensPrioritarios\": \"Casacos de frio, Cobertores, Moletom\",\n  \"periodo\": \"01 Jun – 30 Out 2026\",\n  \"meta\": 2000,\n  \"status\": \"Ativa\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/campanhas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "campanhas"]
+            }
+          }
+        },
+        {
+          "name": "PUT Atualizar Campanha",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Agasalho Solidário 2026 (Meta Ampliada)\",\n  \"organizador\": \"Fundo Social de Solidariedade\",\n  \"local\": \"Praça dos Três Poderes, Centro · Itapetininga/SP\",\n  \"descricao\": \"Arrecadação emergencial de agasalhos e cobertores.\",\n  \"itensPrioritarios\": \"Casacos, Cobertores, Meias\",\n  \"periodo\": \"01 Jun – 30 Out 2026\",\n  \"meta\": 2500,\n  \"status\": \"Ativa\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/campanhas/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "campanhas", "1"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Excluir Campanha",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/campanhas/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "campanhas", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Next.js BFF & Resiliência",
+      "item": [
+        {
+          "name": "GET Campanhas (BFF Proxy / Prisma Fallback)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3000/api/campanhas",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "campanhas"]
+            }
+          }
+        },
+        {
+          "name": "GET Doações (BFF Proxy / Prisma Fallback)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3000/api/doacoes",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "doacoes"]
+            }
+          }
+        },
+        {
+          "name": "GET Seed Demo (Popular Base de Demonstração)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3000/api/seed",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "seed"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
