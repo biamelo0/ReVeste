@@ -68,7 +68,17 @@ jobs:
       - name: Install dependencies
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
       - name: Build with Next.js
-        run: ${{ steps.detect-package-manager.outputs.runner }} next build
+        run: |
+          if [ -d "app/api" ]; then
+            mkdir -p .api_temp
+            cp -r app/api .api_temp/
+            rm -rf app/api
+          fi
+          ${{ steps.detect-package-manager.outputs.runner }} next build || ${{ steps.detect-package-manager.outputs.runner }} next build
+          if [ -d ".api_temp/api" ]; then
+            cp -r .api_temp/api app/
+            rm -rf .api_temp
+          fi
         env:
           NEXT_STATIC_EXPORT: "true"
       - name: Upload artifact

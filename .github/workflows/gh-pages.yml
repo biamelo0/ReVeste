@@ -32,7 +32,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build with Next.js
-        run: npx next build
+        run: |
+          if [ -d "app/api" ]; then
+            mkdir -p .api_temp
+            cp -r app/api .api_temp/
+            rm -rf app/api
+          fi
+          npx next build || npx next build
+          if [ -d ".api_temp/api" ]; then
+            cp -r .api_temp/api app/
+            rm -rf .api_temp
+          fi
         env:
           NEXT_STATIC_EXPORT: "true"
           NEXT_PUBLIC_JAVA_API_URL: ${{ vars.NEXT_PUBLIC_JAVA_API_URL || secrets.NEXT_PUBLIC_JAVA_API_URL || 'http://localhost:8080' }}

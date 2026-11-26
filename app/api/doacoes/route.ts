@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { JAVA_API_BASE_URL } from "@/lib/javaApi";
 
-export const dynamic = "force-dynamic";
-
 export async function GET() {
   // 1. Tenta obter da API Java Spring Boot (fonte unificada de dados)
   try {

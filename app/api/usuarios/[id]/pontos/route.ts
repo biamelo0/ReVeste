@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export const dynamic = "force-dynamic";
+export function generateStaticParams() {
+  return [{ id: "1" }];
+}
 
 export async function PUT(
   req: Request,

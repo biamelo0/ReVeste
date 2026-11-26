@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, hashPassword, signJwt } from "@/lib/auth";
 
-export const dynamic = "force-dynamic";
-
 export async function POST(req: Request) {
   try {
     const { email, senha } = await req.json();
