@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma";
+import { hashPassword } from "../lib/auth";
 
 async function main() {
   console.log("Iniciando seed do banco de dados ReVeste...");
@@ -6,10 +7,13 @@ async function main() {
   // 1. Cria usuário padrão
   const user = await prisma.user.upsert({
     where: { email: "beatriz@fatec.sp.gov.br" },
-    update: {},
+    update: {
+      senha: hashPassword("123456"),
+    },
     create: {
       nome: "Beatriz Melo",
       email: "beatriz@fatec.sp.gov.br",
+      senha: hashPassword("123456"),
       documento: "450.123.890-11",
       endereco: "Av. Dr. Cyro de Albuquerque, 4750 - FATEC Itapetininga/SP",
       tipo: "pf",
@@ -22,10 +26,13 @@ async function main() {
   // Cria usuário administrador geral
   await prisma.user.upsert({
     where: { email: "admin@reveste.com.br" },
-    update: {},
+    update: {
+      senha: hashPassword("admin123"),
+    },
     create: {
       nome: "Administrador Geral",
       email: "admin@reveste.com.br",
+      senha: hashPassword("admin123"),
       documento: "00.000.000/0001-99",
       endereco: "Central Administrativa ReVeste - FATEC",
       tipo: "admin",
@@ -33,6 +40,26 @@ async function main() {
       pontoColeta: true,
       pontos: 9999,
       pecasDoadas: 520,
+    },
+  });
+
+  // Cria usuário FATEC
+  await prisma.user.upsert({
+    where: { email: "fatec@fatec.sp.gov.br" },
+    update: {
+      senha: hashPassword("fatec123"),
+    },
+    create: {
+      nome: "Faculdade de Tecnologia (FATEC)",
+      email: "fatec@fatec.sp.gov.br",
+      senha: hashPassword("fatec123"),
+      documento: "43.123.456/0001-88",
+      endereco: "Av. Dr. Lobo, 512 - Centro, Itapetininga/SP",
+      tipo: "pj",
+      isAdmin: false,
+      pontoColeta: true,
+      pontos: 1500,
+      pecasDoadas: 85,
     },
   });
 
